@@ -481,8 +481,6 @@ document.addEventListener('click',e=>{
   if(el){qa(el.dataset.qa);return}
   const xe=e.target.closest?e.target.closest('[data-ex]'):null;
   if(xe){e.stopPropagation();$('sQ').value=xe.dataset.ex;$('sAsk').click();return}
-  if(e.target.id==='sAsk'){const h=answer($('sQ').value,false);if(h){e.stopPropagation();e.preventDefault();show(h)}else missCheck($('sQ').value)}
-  else if(e.target.id==='tAsk'){const q=$('tQ')&&$('tQ').value,h=q?answer(q,true):null;if(h){e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();if(window.__tab)__tab('c');$('sQ').value=q;show(h);card.scrollIntoView({block:'start'})}}
+  if(e.target.id==='sAsk'){const h=answer($('sQ').value,false);if(h){e.stopPropagation();e.preventDefault();show(h)}else missCheck($('sQ').value)}else if(e.target.id==='tAsk'){const q=$('tQ')&&$('tQ').value,h=q?answer(q,true):null;if(h){e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();if(window.__tab)__tab('c');$('sQ').value=q;show(h);card.scrollIntoView({block:'start'})}}
 },true);
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='sQ'){const h=answer(e.target.value,false);if(h){e.stopPropagation();e.preventDefault();show(h)}else missCheck(e.target.value)}},true);
-})();
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='sQ'){const h=answer(e.target.value,false);if(h){e.stopPropagation();e.preventDefault();show(h)}else missCheck(e.target.value)}},true);})();
