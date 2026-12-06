@@ -454,14 +454,35 @@ function qa(code){
   if(code==='plotres'){try{lastPlot.forEach(p=>data.push({k:p.k,a:p.a,b:p.b,s:'Solution'}));if(typeof save==='function')save();if(window.__tab)__tab('p');if(typeof draw==='function')draw();window.scrollTo({top:0,behavior:'smooth'})}catch(e){}return}
   if(code.indexOf('t:')===0){const i=+code.slice(2);show(entryHTML(i,rank(KB[i][1].toLowerCase()).filter(x=>x.i!==i).slice(0,3)))}
 }
-const FALLBACK='<div class="mute" style="margin-top:6px">I could not match that to a topic. Pick one from “Geology Q&amp;A and structural interpretation” below, or use key terms, for example: “significance of low and high dip”, “how to write a geological history”, “types of fault”, “economic importance of sandstone”.</div>';
+const FALLBACK='<div class="mute" style="margin-top:6px">I could not match that to a topic. Pick one from “Geology Q&amp;A and structural interpretation” below, or use key terms, for example: “significance of low and high dip”, “how to write a geological history”, “types of fault”, “economic importance of sandstone”.</div><div class="row"><button class="s" id="missCopy">Copy my unmatched questions</button></div>';
+const MISS_KEY='geoqa_misses_v1';
+function logMiss(q,src){
+  q=(q||'').trim().slice(0,200);if(!q)return;
+  try{
+    const m=JSON.parse(localStorage.getItem(MISS_KEY)||'[]'),k=q.toLowerCase(),x=m.find(r=>r.k===k);
+    if(x){x.n++;x.t=Date.now()}else m.push({k,q,n:1,t:Date.now(),src});
+    localStorage.setItem(MISS_KEY,JSON.stringify(m.slice(-200)));
+  }catch(e){}
+}
+function missCheck(q){
+  setTimeout(()=>{const t=sOut.textContent;
+    if(/^I can solve:/.test(t)&&!/I could not match/.test(t)){sOut.insertAdjacentHTML('beforeend',FALLBACK);logMiss(q,'ask')}
+  },0);
+}
+document.addEventListener('click',e=>{
+  if(e.target.id!=='missCopy')return;
+  let t='';try{const m=JSON.parse(localStorage.getItem(MISS_KEY)||'[]');t=m.length?'GeoQA misses ('+m.length+')\n'+m.map(r=>r.n+'x  '+r.q).join('\n'):''}catch(x){}
+  if(!t){e.target.textContent='Nothing logged';return}
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(
+    ()=>{e.target.textContent='Copied. Paste into WhatsApp'},()=>{prompt('Copy this:',t)});
+});
 document.addEventListener('click',e=>{
   const el=e.target.closest?e.target.closest('[data-qa]'):null;
   if(el){qa(el.dataset.qa);return}
   const xe=e.target.closest?e.target.closest('[data-ex]'):null;
   if(xe){e.stopPropagation();$('sQ').value=xe.dataset.ex;$('sAsk').click();return}
-  if(e.target.id==='sAsk'){const h=answer($('sQ').value,false);if(h){e.stopPropagation();e.preventDefault();show(h)}else setTimeout(()=>{if(/^I can solve:/.test(sOut.textContent)&&!/I could not match/.test(sOut.textContent))sOut.insertAdjacentHTML('beforeend',FALLBACK)},0)}
+  if(e.target.id==='sAsk'){const h=answer($('sQ').value,false);if(h){e.stopPropagation();e.preventDefault();show(h)}else missCheck($('sQ').value)}
   else if(e.target.id==='tAsk'){const q=$('tQ')&&$('tQ').value,h=q?answer(q,true):null;if(h){e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();if(window.__tab)__tab('c');$('sQ').value=q;show(h);card.scrollIntoView({block:'start'})}}
 },true);
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='sQ'){const h=answer(e.target.value,false);if(h){e.stopPropagation();e.preventDefault();show(h)}}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='sQ'){const h=answer(e.target.value,false);if(h){e.stopPropagation();e.preventDefault();show(h)}else missCheck(e.target.value)}},true);
 })();
