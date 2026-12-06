@@ -464,9 +464,24 @@ function logMiss(q,src){
     localStorage.setItem(MISS_KEY,JSON.stringify(m.slice(-200)));
   }catch(e){}
 }
+function nearTopics(q){
+  const STOP=new Set('the a an of and or to in on for is are what how why does do with from about explain define difference between'.split(' '));
+  const qt=(q||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2&&!STOP.has(w));
+  if(!qt.length)return [];
+  if(!nearTopics.T)nearTopics.T=KB.map(e=>[...new Set((e[1]+' '+(e[2]||[]).join(' ')).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2))]);
+  const ed=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;let p=[],c,i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){c=[i];for(j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
+  const sc=(w,t)=>{if(w===t)return 1;const m=Math.min(w.length,t.length);if(m>=4&&(w.startsWith(t)||t.startsWith(w)))return .7;if(w.length>=5&&ed(w,t)<=(w.length>=8?2:1))return .6;return 0};
+  const out=[];
+  NT:for(let i=0;i<KB.length;i++){let s=0;for(const w of qt){let b=0;for(const t of nearTopics.T[i]){const v=sc(w,t);if(v>b)b=v;if(b===1)break}s+=b}if(s>=.7)out.push({i,s})}
+  return out.sort((a,b)=>b.s-a.s||a.i-b.i).slice(0,3);
+}
 function missCheck(q){
   setTimeout(()=>{const t=sOut.textContent;
-    if(/^I can solve:/.test(t)&&!/I could not match/.test(t)){sOut.insertAdjacentHTML('beforeend',FALLBACK);logMiss(q,'ask')}
+    if(/^I can solve:/.test(t)&&!/I could not match/.test(t)){
+      let sug='';try{const n=nearTopics(q);if(n.length)sug='<div class="mute" style="margin-top:8px">Did you mean:</div><div class="row">'+n.map(r=>`<button class="s" data-qa="t:${r.i}">${esc(KB[r.i][1])}</button>`).join('')+'</div>'}catch(x){}
+      sOut.insertAdjacentHTML('beforeend',sug?FALLBACK.replace('<div class="row">',sug+'<div class="row">'):FALLBACK);
+      logMiss(q,'ask');
+    }
   },0);
 }
 document.addEventListener('click',e=>{
